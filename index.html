@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Business Class Service Challenge Quiz</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; line-height: 1.35; }
+  h1 { margin: 0 0 8px; }
+  .meta { color:#555; margin-bottom: 18px; }
+  .card { border:1px solid #e5e5e5; border-radius: 12px; padding: 16px; margin: 12px 0; }
+  .q { font-weight: 650; margin-bottom: 10px; }
+  .opts label { display:block; padding: 8px 10px; border-radius: 10px; border:1px solid transparent; cursor:pointer; margin: 6px 0; }
+  .opts input { margin-right: 10px; }
+  .opts label:hover { background:#f7f7f7; }
+  .wrong { border-color:#ffb3b3 !important; background:#fff5f5 !important; }
+  .right { border-color:#b7ebc6 !important; background:#f3fff6 !important; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; margin: 18px 0 8px; }
+  button { padding: 10px 14px; border-radius: 12px; border:1px solid #d0d0d0; background:white; cursor:pointer; }
+  button.primary { border-color:#222; background:#222; color:white; }
+  #result { margin-top: 14px; font-weight: 650; }
+  .small { font-size: 0.92rem; color:#666; font-weight: 500; }
+
+.score{
+  margin: 14px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #fafafa;
+  font-weight: 600;
+}
+.card.wrongQ{
+  border-color: #d11 !important;
+  background: #fff5f5;
+}
+.answerKey{
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-left: 4px solid #2d7;
+  background: #f4fff8;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+.controls.bottom{
+  margin-top: 18px;
+  justify-content: flex-end;
+}
+
+
+/* --- Wrong question card highlight (for navigation) --- */
+.card.wrongCard{ border-color: rgba(180,35,24,.55) !important; box-shadow: 0 0 0 1px rgba(180,35,24,.25) inset; }
+#nextWrongSticky{
+  opacity: 0.4;
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 9999;
+  display: none;
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+
+
+#prevWrongSticky{
+  opacity: 0.4;
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 9999;
+  display: none;
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+
+</style>
+</head>
+<body>
+<button type="button" class="primary" id="prevWrongSticky" title="Go to previous wrong answer">Previous</button>
+<button type="button" class="primary" id="nextWrongSticky" title="Go to next wrong answer">Next</button>
+<h1>Business Class Service Challenge Quiz</h1>
+<div class="meta">
+  <div><b>Total questions:</b> <span id="total"></span></div>
+  <div class="small">All questions are included once (no duplicates). You can retry as many times as you want.</div>
+</div>
+
+<div class="bar">
+  <button type="button" id="retryBtn" title="Clear answers and reshuffle question order">Retry (reshuffle)</button>
+</div>
+
+<div id="result" class="score" aria-live="polite"></div>
+
+<div id="quiz"></div>
+
+<div class="controls bottom">
+  <button type="button" class="primary" id="submitBtnBottom" title="Submit your answers and reveal the correct ones">Submit</button>
+</div>
+
+<script>
+const QUESTIONS = [{"q": "In Business Class, how do you serve Golden Milk?", "opts": ["Served warm in an espresso cup and saucer from a large service tray", "Served warm in a mug from a large service tray", "Served as per customer\u2019s preference either hot (in a mug) or with ice (in a tumbler)"], "a": 0}, {"q": "In Business Class, how do you prepare a pot of Sencha green tea in a Japanese teapot?", "opts": ["Prepare a pot of Sencha green tea using 4 tea bags", "Prepare a pot of Sencha green tea using 6 tea bags", "Prepare a pot of Sencha green tea using 3 tea bags"], "a": 0}, {"q": "What items are placed on the A380 lounge LCD display area?", "opts": ["Sandwiches, fresh fruit, snack packets/crisps, small plates, napkins, and the lounge snack menu", "Nuts, olives, fresh fruit, napkins, and the lounge snack menu", "Sandwiches, fresh fruit, snack packets, and napkins"], "a": 0}, {"q": "In Business Class, on which flights is the Late Night Dining service available?", "opts": ["On flights departing after 22:30 with Full Meal (Dinner) as the first service (Cat 1-3)", "On flights departing after 21:30 with Light Bites as the first service (Cat 4-8)", "On flights departing after 21:30 with Full Meal (Dinner) as the first service (Cat 4-8)"], "a": 2}, {"q": "In Business Class, how should soup be poured in front of the customer?", "opts": ["Pour it directly over the garnish", "Pour precisely into the bowl, on the side of the garnish", "Pour it into the bowl from a high angle for better presentation"], "a": 1}, {"q": "In Business Class, what are the duties of UR1A position before boarding?", "opts": ["Conduct cleaning, electrical equipment, and catering checks of the lounge", "Assist the galley operator in galley preparation", "Conduct cabin appearance checks on the RHS"], "a": 0}, {"q": "In Business Class, what refreshments should cabin crew offer when conducting We Care in the cabin?", "opts": ["Full selection of alcoholic, non-alcoholic, and hot beverages only", "Full selection of drinks, social area snacks or Light Bites menu items if available", "Refreshments are available upon customer request"], "a": 1}, {"q": "In Business Class, when would you collect used headphones?", "opts": ["Collect used headphones as part of your pre-landing duties", "Collect used headphones when the seat-belt sign is on for landing", "Collect used headphones after landing"], "a": 2}, {"q": "In Business Class, what is the procedure for open wine bottles into Dubai?", "opts": ["Dispose of all opened wine and return unopened bottles to the wine container", "Place open/partly used wine (\u2153 or more left) in the wine container", "Place open/partly used wine (\u2153 or more left) in the bulk food cart"], "a": 1}, {"q": "In Business Class, what is the procedure for the loungewear collection after landing into Dubai?", "opts": ["Do not collect any unused loungewear", "Collect unused loungewear and return them to the appropriate cart or container", "Leave all loungewear at the customer\u2019s seats whether used or unused"], "a": 1}, {"q": "On the A380 in Business Class, what should you do with the overhead stowage bins and window shades after landing in DXB?", "opts": ["Leave the overhead stowage bins open for cleaners and raise all window shades", "Close all overhead stowage bins and lower all window shades", "Do not close the overhead stowage bins located in the Business Class section and leave the window shades as they are"], "a": 1}, {"q": "Who occupies L2A jumpseat on the B777-300 (3-class)?", "opts": ["Galley operator", "RHS cabin crew member", "Cabin Supervisor"], "a": 0}, {"q": "Which position is assigned to the galley operator responsible for the catering checks on the A380?", "opts": ["ML4A", "ML3A", "MR4A"], "a": 1}, {"q": "What is the procedure if the customer declines the mattress when offered after take-off?", "opts": ["Offer to prepare the mattress after the meal service is finished", "Customer declined the mattress; therefore, there is no need to offer again", "Explain the location of the mattress so the customer can place it on his seat when he wishes"], "a": 0}, {"q": "How will you know the heating guidelines for the items to be heated in the microwave?", "opts": ["Food heating guidelines on your Service Guide and Module Book", "Food heating guidelines on Service Sequence", "Food heating guidelines on Crew Pulse"], "a": 0}, {"q": "What items are allowed to be heated in the microwave?", "opts": ["Soup, vegetable box, and Asian-style hot boxes", "Soup, vegetable box, Asian-style hot boxes, and Golden Milk (Late Night Dining)", "Baby food, soup, vegetable box, Asian-style hot boxes, and Golden Milk (Late Night Dining)"], "a": 1}, {"q": "During soup tray preparation (Full Lunch/Dinner service), what is the correct positioning for the soup jug on the tray?", "opts": ["The spout should face the soup bowl", "The spout should face away from the soup bowl", "The soup jug can be placed in any direction"], "a": 0}, {"q": "How should the soup spoon be added to the soup tray during preparation?", "opts": ["A warm soup spoon is placed vertically to the right of the soup bowl", "A warm soup spoon is placed vertically to the left of the soup bowl", "A warm soup spoon is placed horizontally above the soup bowl"], "a": 0}, {"q": "On which flight categories do you set up the A380 lounge shelves?", "opts": ["On flight categories 6-8", "On flight categories 3-8", "On flight categories 4-8"], "a": 2}, {"q": "In Business Class, how are appetisers delivered during the Full Lunch/Dinner service?", "opts": ["Delivered by hand from the galley following the area of responsibility", "Delivered by hand from a half appetiser cart from the cabin", "Delivered from a full appetiser cart from the cabin"], "a": 0}, {"q": "In Business Class, where can you find meal and soup garnish(es)?", "opts": ["Bulk food cart", "Equipment cart", "Mug cart"], "a": 0}, {"q": "In Business Class, where can you find dessert spoons?", "opts": ["Mug cart", "Equipment cart", "Bulk food cart"], "a": 1}, {"q": "In Business Class, on which flight categories (Lunch/Dinner service) do we offer a chocolate box to all customers?", "opts": ["Categories 1-8", "Categories 4-8", "Categories 3-8"], "a": 2}, {"q": "In a warm climate, Chardonnay displays aromas of:", "opts": ["Peach and pineapple", "Green bell pepper and cut grass", "Blackcurrant and mint"], "a": 0}, {"q": "What is Shanklish?", "opts": ["A traditional Middle Eastern aubergine puree made with tahini and olive oil with seasonings including garlic and lemon", "Aged cheese made with either goat\u2019s or cow\u2019s milk which is often covered in za\u2019atar and Aleppo pepper", "It is a dip made from tahini and roasted aubergine"], "a": 1}, {"q": "Which of the following is not a grape of Champagne?", "opts": ["Chardonnay", "Pinot Grigio", "Pinot Noir"], "a": 1}, {"q": "What is the base of Tia Maria?", "opts": ["Cream", "Coffee", "Jamaican rum"], "a": 2}, {"q": "What best describes the flavours of a Pinot Noir?", "opts": ["Lemon and pear", "Black pepper and blackcurrant", "Strawberry and red cherry"], "a": 2}, {"q": "What country does the Jura Journey whisky come from?", "opts": ["Ireland", "USA", "Scotland"], "a": 2}, {"q": "In Business Class, which liqueur would you recommend to accompany Masala Chai?", "opts": ["Tia Maria", "All liqueurs pair well with Masala Chai", "Do not offer liqueurs with Masala Chai"], "a": 2}, {"q": "Which structural component is the main factor that contributes to the body of a wine?", "opts": ["Alcohol", "Sugar", "Acidity"], "a": 0}, {"q": "In Business Class, upon availability, when do we offer ice cream to customers?", "opts": ["Approximately 1 hour before landing", "Immediately after the first meal service", "Approximately 1 hour after the first meal service"], "a": 2}, {"q": "On an Ex DXB flight, where should chocolates be taken from for service?", "opts": ["From the chocolates loaded in the container", "From the chocolates loaded in the bulk food cart", "From any available chocolates, as long as they are onboard"], "a": 1}, {"q": "In Business Class, when are welcome drinks offered?", "opts": ["After all customers have boarded", "After 50% of the customers have boarded", "During trickle boarding"], "a": 2}, {"q": "The skin of a grape contains:", "opts": ["Sugar", "Tannin", "Acidity"], "a": 1}, {"q": "In red wine production, the grapes are pressed before fermentation:", "opts": ["True", "False"], "a": 1}, {"q": "Which grape varieties are used in Champagne?", "opts": ["Chardonnay and Pinot Noir", "Riesling and Pinot Noir", "Chardonnay and Syrah"], "a": 0}, {"q": "Oak typically gives wine flavours of:", "opts": ["Grass and vegetables", "Strawberry and raspberry", "Vanilla and cloves"], "a": 2}, {"q": "Chablis is made from Chardonnay:", "opts": ["True", "False"], "a": 0}, {"q": "Salty food can make a wine seem:", "opts": ["More acidic", "More fruity", "More bitter"], "a": 1}, {"q": "What is required to create alcoholic fermentation?", "opts": ["Sugar and yeast", "Sugar and carbon dioxide", "Alcohol and yeast"], "a": 0}, {"q": "Red Bordeaux wines are essentially made from:", "opts": ["Cabernet Sauvignon and Syrah", "Cabernet Sauvignon and Merlot", "Merlot and Pinot Noir"], "a": 1}, {"q": "Which is the correct typical order for red winemaking?", "opts": ["Pressing, Draining, Fermentation, Maturation", "Fermentation, Draining, Pressing, Maturation", "Draining, Maturation, Pressing, Fermentation"], "a": 1}, {"q": "Which of the following statements about Pinot Noir is true?", "opts": ["Pinot Noir is widely planted as it adapts easily to a variety of climatic conditions", "Pinot Noir is a delicate grape that is difficult to grow; it is used for Champagne", "Pinot Noir produces full-body wines with strong tannins"], "a": 1}, {"q": "Which flavour profile best describes a Merlot?", "opts": ["Blackcurrant and green bell pepper", "Red fruits and red plum", "Green apple and lemon"], "a": 1}, {"q": "Which term in Bordeaux indicates a high ranking for the best wines of the region?", "opts": ["Ch\u00e2teau", "Cru Bourgeois", "Cru Class\u00e9"], "a": 2}, {"q": "Which information should be introduced when presenting a wine to a customer?", "opts": ["Name, origin, vintage and grape variety", "Name and origin", "Name, grape variety, and vintage"], "a": 0}, {"q": "Which brand of Champagne are we not offering to our Business Class customers?", "opts": ["Veuve Clicquot Yellow Label", "Dom Perignon", "Moet & Chandon"], "a": 1}, {"q": "Which wine would you recommend with a salmon carpaccio with lemon sauce?", "opts": ["High acidity white wine", "Sweet fortified wine", "Low tannins red wine"], "a": 0}, {"q": "Which type of wine is best served in a flute?", "opts": ["Fortified sweet wine", "Dry white wine", "Sparkling wine"], "a": 2}, {"q": "When opening a bottle of sparkling wine, one should always:", "opts": ["Hold the cork secure while loosening the cage and hold the bottle at an angle", "Turn the bottle, not the cork", "All of the above"], "a": 2}, {"q": "Where should you open Champagne bottles?", "opts": ["In the cabin on top of the bar cart", "In the galley", "In the cabin facing the customer"], "a": 1}, {"q": "Which brand(s) of Champagne are we offering to our Business Class customers?", "opts": ["Veuve Clicquot Yellow Label", "Moet & Chandon", "All the above"], "a": 2}];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+let order = [];
+
+function render() {
+  const container = document.getElementById('quiz');
+  container.innerHTML = '';
+  document.getElementById('total').textContent = QUESTIONS.length;
+
+  order.forEach((qi, idx) => {
+    const q = QUESTIONS[qi];
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.qi = qi;
+
+    const qEl = document.createElement('div');
+    qEl.className = 'q';
+    qEl.textContent = `${idx+1}. ${q.q}`;
+    card.appendChild(qEl);
+
+    const opts = document.createElement('div');
+    opts.className = 'opts';
+
+    q.opts.forEach((opt, oi) => {
+      const id = `q${qi}_o${oi}`;
+      const label = document.createElement('label');
+      label.htmlFor = id;
+
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `q${qi}`;
+      input.id = id;
+      input.value = oi;
+
+      label.appendChild(input);
+      label.appendChild(document.createTextNode(opt));
+      opts.appendChild(label);
+    });
+
+    card.appendChild(opts);
+
+    const key = document.createElement('div');
+    key.className = 'answerKey';
+    key.style.display = 'none';
+    card.appendChild(key);
+
+    container.appendChild(card);
+  });
+}
+
+function clearMarks() {
+  document.querySelectorAll('.opts label').forEach(l => {
+    l.classList.remove('wrong','right');
+  });
+  document.getElementById('result').textContent = '';
+}
+
+function grade({reveal=false}={}) {
+  clearMarks();
+  // clear previous wrong card marks
+  document.querySelectorAll('.card.wrongCard').forEach(c=>c.classList.remove('wrongCard'));
+  wrongCards = [];
+  wrongPtr = -1;
+
+  let correct = 0;
+  let answered = 0;
+
+  order.forEach(qi => {
+    const q = QUESTIONS[qi];
+    const card = document.querySelector(`div.card[data-qi="${qi}"]`);
+    const picked = document.querySelector(`input[name="q${qi}"]:checked`);
+    if (picked) answered++;
+
+    const labels = Array.from(card.querySelectorAll('.opts label'));
+    labels.forEach((lab, oi) => {
+      const isCorrect = oi === q.a;
+      const isPicked = picked && Number(picked.value) === oi;
+
+      if (reveal) {
+        if (isCorrect) lab.classList.add('right');
+        if (isPicked && !isCorrect) lab.classList.add('wrong');
+      } else {
+        if (isPicked) {
+          if (isCorrect) lab.classList.add('right');
+          else lab.classList.add('wrong');
+        }
+      }
+    });
+
+    const isRight = picked && Number(picked.value) === q.a;
+    if (isRight) correct++;
+
+    if (reveal && !isRight) {
+      card.classList.add('wrongCard');
+      wrongCards.push(card);
+    }
+  });
+
+  const total = QUESTIONS.length;
+  const result = document.getElementById('result');
+
+  if (reveal) {
+    if (correct === total) result.textContent = `✅ Perfect! You got ALL ${total} questions correct.`;
+    else result.textContent = `You got ${correct} out of ${total} correct.`;
+
+    // Show sticky Next only if there are wrong questions
+    const showNav = wrongCards.length ? 'inline-block' : 'none';
+    document.getElementById('nextWrongSticky').style.display = showNav;
+    document.getElementById('prevWrongSticky').style.display = showNav;
+    return;
+  }
+
+  if (answered < total) {
+    result.textContent = `Answered ${answered}/${total}. Correct so far: ${correct}/${total}.`;
+    return;
+  }
+
+  if (correct === total) {
+    result.textContent = `✅ Perfect! You got ALL ${total} questions correct.`;
+  } else {
+    result.textContent = `Score: ${correct}/${total}. (Use “Reveal answers” to see the correct options.)`;
+  }
+}
+
+function retry() {
+  order = shuffle([...Array(QUESTIONS.length).keys()]);
+  render();
+  clearMarks();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function scrollToCard(card){
+  if (!card) return;
+  card.scrollIntoView({behavior:'smooth', block:'start'});
+  card.animate([{transform:'scale(1.00)'},{transform:'scale(1.01)'},{transform:'scale(1.00)'}], {duration:420});
+}
+function nextWrong(){
+  if (!wrongCards.length) return;
+  wrongPtr = (wrongPtr + 1) % wrongCards.length;
+  scrollToCard(wrongCards[wrongPtr]);
+}
+document.getElementById('nextWrongSticky').addEventListener('click', nextWrong);
+
+function prevWrong(){
+  if (!wrongCards.length) return;
+  wrongPtr = (wrongPtr - 1 + wrongCards.length) % wrongCards.length;
+  scrollToCard(wrongCards[wrongPtr]);
+}
+document.getElementById('prevWrongSticky').addEventListener('click', prevWrong);
+
+
+document.getElementById('submitBtnBottom').addEventListener('click', () => { grade({reveal:true}); window.scrollTo({top:0, behavior:'smooth'}); });
+document.getElementById('retryBtn').addEventListener('click', retry);
+
+// init
+retry();
+</script>
+</body>
+</html>
